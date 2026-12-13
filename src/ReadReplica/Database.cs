@@ -43,6 +43,21 @@ namespace ReadReplica
             }
         }
 
+        // Til SQL, der kun skal bruge @id
+        public static async Task ExecuteForId(string connectionString, string sql, Guid postId)
+        {
+            using (var connection = new NpgsqlConnection(connectionString))
+            {
+                await connection.OpenAsync();
+
+                using (var command = new NpgsqlCommand(sql, connection))
+                {
+                    command.Parameters.AddWithValue("id", postId);
+                    await command.ExecuteNonQueryAsync();
+                }
+            }
+        }
+
         // Returnerer null, hvis der ingen række er
         public static async Task<object> QuerySingleValue(string connectionString, string sql, Guid postId)
         {

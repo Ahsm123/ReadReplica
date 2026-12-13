@@ -7,7 +7,7 @@ namespace ReadReplica
     // kommer mellem 1 og maxCopies gange. Med 3 events og maxCopies = 2 er det 222.
     // Alle i stedet for tilfældige, så edge cases er dækket, og resultatet er det samme hver gang.
     //
-    // Message loss er ikke med (anti-entropy, kun i teorien).
+    // Message loss er ikke med her. Et tabt delete er testet i AntiEntropyTests.
     public static class FairLossLink
     {
         public static List<List<BlogEvent>> AllDeliveryOrders(List<BlogEvent> sent, int maxCopies)

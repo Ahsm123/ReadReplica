@@ -70,6 +70,13 @@ namespace ReadReplica.Tests
                 {
                     resurrected.Add(string.Join(" ", order));
                 }
+
+                // Tombstonen husker den højeste version, uanset rækkefølge og dubletter
+                if (variant == Variant.Tombstone)
+                {
+                    var tombstone = (TombstoneReplica)replica;
+                    Assert.Equal(3, await tombstone.GetVersion(postId));
+                }
             }
 
             _output.WriteLine(variant + ": " + resurrected.Count + " of " + orders.Count + " delivery orders show the deleted post");
@@ -78,15 +85,31 @@ namespace ReadReplica.Tests
                 _output.WriteLine("  " + order);
             }
 
-            // De to andre skal fejle, ellers viser testen ikke problemet
-            if (variant == Variant.Tombstone)
-            {
-                Assert.Empty(resurrected);
-            }
-            else
-            {
-                Assert.NotEmpty(resurrected);
-            }
+            // Tallene i Resultater-afsnittet. De to andre skal fejle, ellers viser testen ikke problemet.
+            Assert.Equal(222, orders.Count);
+            int expected = variant == Variant.Tombstone ? 0 : 148;
+            Assert.Equal(expected, resurrected.Count);
+        }
+
+        // v1 går tabt. Det gør ikke noget, fordi v2 og v3 bærer hele rækkens state.
+        [Theory]
+        [InlineData(Variant.Naive, true)]
+        [InlineData(Variant.VersionedHardDelete, true)]
+        [InlineData(Variant.Tombstone, false)]
+        public async Task Overtaken_event_can_be_lost(Variant variant, bool deletedPostReappears)
+        {
+            IReadReplica replica = await _postgres.CreateReplica(variant);
+            List<BlogEvent> events = Leader.CreateUpdateDelete(Guid.NewGuid());
+            BlogEvent v2 = events[1];
+            BlogEvent v3 = events[2];
+
+            await replica.Apply(v3);
+            await replica.Apply(v2);
+            await replica.Apply(v3);
+            await replica.Apply(v2);
+
+            bool visible = await replica.IsVisible(v2.PostId);
+            Assert.Equal(deletedPostReappears, visible);
         }
     }
 }

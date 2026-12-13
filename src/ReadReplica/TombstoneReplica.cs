@@ -54,5 +54,23 @@ namespace ReadReplica
             object result = await Database.QuerySingleValue(_connectionString, sql, postId);
             return (bool)result;
         }
+
+        // Til anti-entropy. null hvis replicaen ikke kender blogpostet.
+        public async Task<long?> GetVersion(Guid postId)
+        {
+            string sql = "SELECT version FROM tombstone_posts WHERE id = @id";
+
+            object result = await Database.QuerySingleValue(_connectionString, sql, postId);
+            return result == null ? (long?)null : (long)result;
+        }
+
+        // Kun til kontrasten i AntiEntropy: leaderen har ingen række,
+        // så replicaen kan kun fjerne sin egen.
+        public async Task HardDelete(Guid postId)
+        {
+            string sql = "DELETE FROM tombstone_posts WHERE id = @id";
+
+            await Database.ExecuteForId(_connectionString, sql, postId);
+        }
     }
 }
