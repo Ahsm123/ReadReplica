@@ -3,8 +3,6 @@ using System.Threading.Tasks;
 
 namespace ReadReplica
 {
-    // Ubetinget upsert og hard delete. Idempotent, men et v2 efter v3
-    // indsætter blogpostet igen.
     public class NaiveReplica : IReadReplica
     {
         private readonly string _connectionString;
@@ -22,7 +20,7 @@ namespace ReadReplica
                     title text
                 )";
 
-            await Database.Execute(_connectionString, sql, null);
+            await Database.Execute(_connectionString, sql);
         }
 
         public async Task Apply(BlogEvent e)
@@ -31,13 +29,10 @@ namespace ReadReplica
 
             if (e.Type == EventType.Deleted)
             {
-                // Med rækken forsvinder også viden om, at blogpostet er slettet
                 sql = "DELETE FROM naive_posts WHERE id = @id";
             }
             else
             {
-                // Upsert: findes id'et, opdateres rækken.
-                // excluded er den række, vi prøvede at indsætte.
                 sql = @"
                     INSERT INTO naive_posts (id, title)
                     VALUES (@id, @title)
@@ -45,14 +40,14 @@ namespace ReadReplica
                         SET title = excluded.title";
             }
 
-            await Database.Execute(_connectionString, sql, e);
+            await Database.ExecuteForEvent(_connectionString, sql, e);
         }
 
-        public async Task<bool> IsVisible(Guid postId)
+        public async Task<bool> IsBlogPostVisible(Guid postId)
         {
             string sql = "SELECT EXISTS (SELECT 1 FROM naive_posts WHERE id = @id)";
 
-            object result = await Database.QuerySingleValue(_connectionString, sql, postId);
+            object result = await Database.QuerySingleValueOrNull(_connectionString, sql, postId);
             return (bool)result;
         }
     }

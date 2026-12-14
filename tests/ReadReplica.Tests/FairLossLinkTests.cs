@@ -5,13 +5,12 @@ using Xunit;
 
 namespace ReadReplica.Tests
 {
-    // Glemte generatoren rækkefølger, kunne TombstoneReplica bestå uden at være korrekt
     public class FairLossLinkTests
     {
         [Fact]
         public void Builds_every_order_where_each_message_arrives_once_or_twice()
         {
-            List<BlogEvent> sent = Leader.CreateUpdateDelete(Guid.NewGuid());
+            List<BlogEvent> sent = LeaderHistory.CreateUpdateDelete(Guid.NewGuid());
 
             List<List<BlogEvent>> orders = FairLossLink.AllDeliveryOrders(sent, 2);
 

@@ -3,13 +3,11 @@ using System.Collections.Generic;
 
 namespace ReadReplica
 {
-    // Leaderens nuværende state: seneste event pr. blogpost.
-    // Med hardDelete = false gemmer leaderen en tombstone (seneste event er Deleted).
     public class LeaderState
     {
         private readonly bool _hardDelete;
 
-        public Dictionary<Guid, BlogEvent> Latest { get; } = new Dictionary<Guid, BlogEvent>();
+        public Dictionary<Guid, BlogEvent> LatestEventByPostId { get; } = new Dictionary<Guid, BlogEvent>();
 
         public LeaderState(bool hardDelete)
         {
@@ -20,11 +18,11 @@ namespace ReadReplica
         {
             if (e.Type == EventType.Deleted && _hardDelete)
             {
-                Latest.Remove(e.PostId);
+                LatestEventByPostId.Remove(e.PostId);
             }
             else
             {
-                Latest[e.PostId] = e;
+                LatestEventByPostId[e.PostId] = e;
             }
         }
     }

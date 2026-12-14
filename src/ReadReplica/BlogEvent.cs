@@ -3,7 +3,6 @@ using System.Collections.Generic;
 
 namespace ReadReplica
 {
-    // Ændringer på et blogpost
     public enum EventType
     {
         Created,
@@ -11,7 +10,6 @@ namespace ReadReplica
         Deleted
     }
 
-    // Besked fra leaderen til replicaen
     public class BlogEvent
     {
         public Guid PostId { get; set; }
@@ -22,7 +20,6 @@ namespace ReadReplica
 
         public EventType Type { get; set; }
 
-        // null ved delete
         public string Title { get; set; }
 
         public BlogEvent(Guid postId, long version, EventType type, string title)
@@ -33,15 +30,13 @@ namespace ReadReplica
             Title = title;
         }
 
-        // Så en rækkefølge kan skrives som "v1 v3 v2"
         public override string ToString()
         {
             return "v" + Version;
         }
     }
 
-    // Leaderens historik for ét blogpost. Slutstate: slettet ved version 3.
-    public static class Leader
+    public static class LeaderHistory
     {
         public static List<BlogEvent> CreateUpdateDelete(Guid postId)
         {

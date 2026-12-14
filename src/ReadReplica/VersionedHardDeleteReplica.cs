@@ -3,13 +3,11 @@ using System.Threading.Tasks;
 
 namespace ReadReplica
 {
-    // Versionstjek, men stadig hard delete. Når rækken er slettet, er version 3
-    // glemt, så et sent v2 bliver indsat igen.
-    public class VersionedReplica : IReadReplica
+    public class VersionedHardDeleteReplica : IReadReplica
     {
         private readonly string _connectionString;
 
-        public VersionedReplica(string connectionString)
+        public VersionedHardDeleteReplica(string connectionString)
         {
             _connectionString = connectionString;
         }
@@ -23,7 +21,7 @@ namespace ReadReplica
                     version bigint NOT NULL
                 )";
 
-            await Database.Execute(_connectionString, sql, null);
+            await Database.Execute(_connectionString, sql);
         }
 
         public async Task Apply(BlogEvent e)
@@ -36,8 +34,7 @@ namespace ReadReplica
             }
             else
             {
-                // Overskriver kun en ældre række. Findes rækken ikke,
-                // bliver eventet altid indsat. Det er hullet.
+                // Findes rækken ikke, bliver eventet altid indsat.
                 sql = @"
                     INSERT INTO versioned_posts (id, title, version)
                     VALUES (@id, @title, @version)
@@ -47,14 +44,14 @@ namespace ReadReplica
                         WHERE versioned_posts.version < excluded.version";
             }
 
-            await Database.Execute(_connectionString, sql, e);
+            await Database.ExecuteForEvent(_connectionString, sql, e);
         }
 
-        public async Task<bool> IsVisible(Guid postId)
+        public async Task<bool> IsBlogPostVisible(Guid postId)
         {
             string sql = "SELECT EXISTS (SELECT 1 FROM versioned_posts WHERE id = @id)";
 
-            object result = await Database.QuerySingleValue(_connectionString, sql, postId);
+            object result = await Database.QuerySingleValueOrNull(_connectionString, sql, postId);
             return (bool)result;
         }
     }

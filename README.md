@@ -16,11 +16,11 @@ Testene starter selv en Postgres-database i Docker og fjerner den igen bagefter.
 
 | Fil | Formål |
 |---|---|
-| `BlogEvent.cs` | Et event fra leaderen. `Leader` er historikken for ét blogpost: v1 create, v2 update, v3 delete. |
+| `BlogEvent.cs` | Et event fra leaderen. `LeaderHistory` er historikken for ét blogpost: v1 create, v2 update, v3 delete. |
 | `FairLossLink.cs` | Laver alle 222 rækkefølger, hvor hvert event kommer én eller to gange. |
 | `Database.cs` | Interfacet `IReadReplica` og en lille hjælpeklasse til SQL-kald. |
 | `NaiveReplica.cs` | Ubetinget upsert og hard delete. Viser problemet. |
-| `VersionedReplica.cs` | Versionstjek, men stadig hard delete. Viser, at versionsnumre alene ikke er nok. |
+| `VersionedHardDeleteReplica.cs` | Versionstjek, men stadig hard delete. Viser, at versionsnumre alene ikke er nok. |
 | `TombstoneReplica.cs` | Versionstjek og tombstone i én SQL-sætning. Løsningen. |
 | `LeaderState.cs` | Leaderens state: seneste event pr. blogpost, enten med tombstone eller hard delete. |
 | `AntiEntropy.cs` | Sammenligner replicaens version med leaderens og henter det, der mangler, med samme upsert. |
