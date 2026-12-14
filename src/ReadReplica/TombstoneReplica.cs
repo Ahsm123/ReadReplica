@@ -33,16 +33,17 @@ namespace ReadReplica
         }
 
         // Samme SQL for alle tre events. Ved delete er @deleted true og @title null.
+        // current er rækken, replicaen har nu. excluded er det nye event fra VALUES.
         public async Task Apply(BlogEvent e)
         {
             string sql = @"
-                INSERT INTO tombstone_posts (id, title, version, deleted)
+                INSERT INTO tombstone_posts AS current (id, title, version, deleted)
                 VALUES (@id, @title, @version, @deleted)
                 ON CONFLICT (id) DO UPDATE
                     SET title = excluded.title,
                         version = excluded.version,
                         deleted = excluded.deleted
-                    WHERE tombstone_posts.version < excluded.version";
+                    WHERE current.version < excluded.version";
 
             await Database.Execute(_connectionString, sql, e);
         }
